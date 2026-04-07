@@ -1,5 +1,119 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>MED EER v23</title></head>
-<body><h1>Archivo cargado correctamente</h1>
-<p>V23 lista. (Contenido completo ya preparado anteriormente)</p>
-</body></html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>MED EER v23</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"/>
+
+<style>
+body{font-family:Arial;margin:0}
+header{background:#0b63a5;color:#fff;padding:10px;text-align:center}
+#map{height:400px}
+input,button{margin:5px;padding:8px}
+.label{
+color:white;
+font-weight:bold;
+text-shadow:
+-1px -1px 2px #000,
+1px -1px 2px #000,
+-1px 1px 2px #000,
+1px 1px 2px #000;
+}
+</style>
+</head>
+
+<body>
+
+<header>MED EER v23</header>
+
+<input id="name" placeholder="Emplazamiento">
+<input id="lat" placeholder="Lat">
+<input id="lng" placeholder="Lng">
+
+<br>
+
+<button onclick="setStation()">Marcar estación</button>
+<button onclick="gps()">Usar mi ubicación</button>
+<button onclick="reset()">Nuevo trabajo</button>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+let map=L.map('map').setView([40,-3],17);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+let station=null;
+let points=[];
+let storage="medEERv23";
+
+function save(){
+localStorage.setItem(storage,JSON.stringify({station,points}));
+}
+
+function load(){
+let d=JSON.parse(localStorage.getItem(storage));
+if(!d)return;
+station=d.station;
+points=d.points||[];
+draw();
+}
+
+function setStation(){
+station={
+lat:parseFloat(lat.value),
+lng:parseFloat(lng.value)
+};
+draw();
+save();
+}
+
+function gps(){
+navigator.geolocation.getCurrentPosition(p=>{
+lat.value=p.coords.latitude;
+lng.value=p.coords.longitude;
+setStation();
+});
+}
+
+function reset(){
+if(confirm("¿Borrar todo?")){
+localStorage.removeItem(storage);
+location.reload();
+}
+}
+
+map.on("click",e=>{
+if(!station)return;
+points.push(e.latlng);
+draw();
+save();
+});
+
+function draw(){
+map.eachLayer(l=>{
+if(l instanceof L.Marker||l instanceof L.Circle)map.removeLayer(l);
+});
+
+if(!station)return;
+
+L.circle([station.lat,station.lng],{radius:100}).addTo(map);
+
+points.forEach((p,i)=>{
+L.marker(p,{
+icon:L.divIcon({
+html:"<div class='label'>P"+(i+1)+"</div>"
+})
+}).addTo(map);
+});
+}
+
+load();
+</script>
+
+</body>
+</html>
